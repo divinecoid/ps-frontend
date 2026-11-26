@@ -5,7 +5,7 @@ import OverviewPage from "@/components/custom/overview-page";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { useEffect, useRef, useState } from "react";
 import ModalConfirm from "@/components/custom/modal-confirm";
-import { MarketplaceRefreshTokenResponse, MarketplaceViewResponse } from "@/interfaces/marketplace";
+import { MarketplaceRefreshTokenResponse } from "@/interfaces/marketplace";
 import { toast } from "sonner";
 import DropdownRowActions from "@/components/custom/dropdown-row-actions";
 import DatatableSelectAction from "@/components/custom/datatable-select-action";
@@ -26,32 +26,24 @@ export default function MasterOnlineStores() {
         return () => window.electronAPI.removeOauthListener();
     }, []);
 
-    const getMarketplaceAlias = async (id: string): Promise<string|undefined> => {
+    const authOnlineStore = async (id: string, successUrl: string) => {
         try {
-            if (id != undefined) {
-                const res = await Services.MasterMarketplace.show(id);
-                const json: MarketplaceViewResponse = await res.json();
-                if (res.ok) {
-                    return json.data.alias;
-                } else {
-                    toast.error(json.message, { richColors: true })
-                }
+            // The login page opens without our API token, so the backend issues a signed link.
+            const res = await Services.MasterOnlineStore.connectUrl(id);
+            const json = await res.json();
+            if (!res.ok) {
+                toast.error(json.message, { richColors: true });
+                return;
             }
-            return undefined;
+            const baseUrl = typeof window !== "undefined" && !window.electronAPI && window.location.origin
+                ? window.location.origin
+                : (import.meta.env.VITE_APP_BASE_URL || "");
+            await window.electronAPI.startOauth(`${baseUrl}${json.data.path}`, successUrl);
         } catch (error) {
             if (error instanceof Error) {
                 toast.error(error.message, { richColors: true })
-                return undefined;
             }
         }
-    }
-
-    const authOnlineStore = async (id: string, marketplace_id: string, successUrl: string) => {
-        const baseUrl = typeof window !== "undefined" && !window.electronAPI && window.location.origin
-            ? window.location.origin
-            : (import.meta.env.VITE_APP_BASE_URL || "");
-        const url = `${baseUrl}/${await getMarketplaceAlias(marketplace_id)}/login/${id}`;
-        await window.electronAPI.startOauth(url, successUrl);
     }
     const refreshOnlineStore = async (id: string) => {
         try {
@@ -91,7 +83,7 @@ export default function MasterOnlineStores() {
                     {row.deleted_at ?
                         (canUpdate && <DropdownMenuItem onSelect={() => setRestoreRow(row.id)}>Kembalikan</DropdownMenuItem>)
                         : <>
-                            <DropdownMenuItem onSelect={() => authOnlineStore(row.id, row.marketplace_id, row.redirect_uri)}>Connect</DropdownMenuItem>
+                            <DropdownMenuItem onSelect={() => authOnlineStore(row.id, row.redirect_uri)}>Connect</DropdownMenuItem>
                             <DropdownMenuItem onSelect={() => refreshOnlineStore(row.id)}>Refresh Token</DropdownMenuItem>
                             {canUpdate && <DropdownMenuItem onSelect={() => setEditRow(row.id)}>Edit</DropdownMenuItem>}
                             {canDelete && <DropdownMenuItem onSelect={() => setDeleteRow(row.id)}>Hapus</DropdownMenuItem>}

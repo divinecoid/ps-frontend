@@ -41,7 +41,11 @@ export default function OrderPage() {
       setFetchingTiktok(true);
       const res = await Services.TransactionTiktokOrder.fetchOrders(100);
       if (res?.ok) {
-        toast.success("Berhasil fetch order Tiktok", { richColors: true });
+        // The backend only queues the sync, so show its message instead of claiming it is done.
+        const json = await res.json();
+        toast.success(json?.message || "Penarikan order Tiktok diproses", {
+          richColors: true,
+        });
         onSubmit();
       } else {
         const json = await res?.json();

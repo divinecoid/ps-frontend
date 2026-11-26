@@ -46,3 +46,7 @@ export const multiForceDestroy: BaseApiCallMultiDeleteProps = async (ids) => {
 export const refreshToken: BaseApiCallViewProps = async (id) => {
     return await POST(`marketplace-auth/refresh-token`, {'online_store_id': id});
 }
+
+export const connectUrl: BaseApiCallViewProps = async (id) => {
+    return await POST(`marketplace-auth/connect-url`, {'online_store_id': id});
+}
