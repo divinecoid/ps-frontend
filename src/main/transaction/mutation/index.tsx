@@ -47,6 +47,9 @@ export interface DeleteRowProps {
 
 export default function Mutation() {
 
+    // Opsi 1: scan rak gudang besar (sumber) + rak tujuan. Opsi 2: rak tujuan saja.
+    const [useSource, setUseSource] = useState<boolean>(false);
+    const [sourceRack, setSourceRack] = useState<string>("");
     const [rack, setRack] = useState<string>("");
     const [rackName, setRackName] = useState<string>("");
     const [search, setSearch] = useState<string>("");
@@ -101,7 +104,7 @@ export default function Mutation() {
         const [prefix] = splitBarcode(barcode);
         try {
             startLoading();
-            const res = await Services.TransactionMutation.validate({ barcode });
+            const res = await Services.TransactionMutation.validate({ barcode, source_rack_id: useSource ? sourceRack : undefined });
             const json: MutationValidateResponse = await res.json();
             if (!res.ok) {
                 toast.error(json.message, { richColors: true });
@@ -206,6 +209,7 @@ export default function Mutation() {
         try {
             startLoading();
             const result = {
+                source_rack_id: useSource ? sourceRack : undefined,
                 items: Object.entries(
                     barcodes.reduce((a, { rack_id, barcode }) => {
                         (a[rack_id] ??= []).push(barcode);
@@ -232,6 +236,10 @@ export default function Mutation() {
     }
 
     const confirm = () => {
+        if (useSource && sourceRack === rack) {
+            toast.error("Rak tujuan tidak boleh sama dengan rak gudang besar!", { richColors: true });
+            return;
+        }
         if (barcodes.length > 0) {
             setSubmitConfirm(true);
         } else {
@@ -250,10 +258,29 @@ export default function Mutation() {
         <ModalConfirmReset resetConfirm={resetConfirm} setResetConfirm={setResetConfirm} onSubmit={resetState} />
         <ModalConfirmSubmit submitConfirm={submitConfirm} setSubmitConfirm={setSubmitConfirm} onSubmit={submit} />
         <div className="px-4 lg:px-6">
-            <Label>Rak</Label>
+            <Label>Metode Mutasi</Label>
+            <Tabs value={useSource ? "source" : "dest"} onValueChange={v => {
+                if (barcodes.length > 0) {
+                    toast.error("Atur ulang daftar barcode sebelum mengganti metode!", { richColors: true });
+                    return;
+                }
+                setUseSource(v === "source");
+                setSourceRack("");
+                setRack("");
+            }} className="mt-2 mb-4">
+                <TabsList>
+                    <TabsTrigger value="source">Rak gudang besar + rak tujuan</TabsTrigger>
+                    <TabsTrigger value="dest">Rak tujuan saja</TabsTrigger>
+                </TabsList>
+            </Tabs>
+            {useSource && <>
+                <Label>Rak Gudang Besar (Asal)</Label>
+                <ComboboxAutoHighlight disabled={!canCreate || barcodes.length > 0} source={Services.MasterRack.index} id="id" label="name" placeholder="Cari rak gudang besar atau masukkan id barcode disini" value={sourceRack} onValueChange={setSourceRack} errorMessage="Rak tidak valid!" className="mt-2 mb-4" onFocus={e=>e.target.select()} />
+            </>}
+            <Label>{useSource ? "Rak Tujuan" : "Rak"}</Label>
             <ComboboxAutoHighlight disabled={!canCreate} source={Services.MasterRack.index} id="id" label="name" placeholder={canCreate ? "Cari rak atau masukkan id barcode disini" : "Anda tidak memiliki akses untuk mutasi"} value={rack} onValueChange={setRack} errorMessage="Rak tidak valid!" className="mt-2 mb-4" onFocus={e=>e.target.select()} />
             <Label>Barcode</Label>
-            <Input onKeyDown={findProduct} value={search} disabled={!rack || !canCreate} placeholder={!canCreate ? "Anda tidak memiliki akses untuk mutasi" : !rack ? 'Silakan tentukan rak terlebih dahulu' : "Masukkan barcode barang di sini"} onChange={e => setSearch(e.target.value)} className="mt-2 mb-4" />
+            <Input onKeyDown={findProduct} value={search} disabled={!rack || (useSource && !sourceRack) || !canCreate} placeholder={!canCreate ? "Anda tidak memiliki akses untuk mutasi" : (useSource && !sourceRack) ? 'Silakan tentukan rak gudang besar terlebih dahulu' : !rack ? 'Silakan tentukan rak terlebih dahulu' : "Masukkan barcode barang di sini"} onChange={e => setSearch(e.target.value)} className="mt-2 mb-4" />
             <Tabs defaultValue="items">
                 <TabsList>
                     <TabsTrigger value="items">Barang diterima</TabsTrigger>

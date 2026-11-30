@@ -14,11 +14,13 @@ interface Items {
 export interface Mutation {
     id?: string
     items: Items[]
+    source_rack_id?: string
     mutation_date?: Date
 }
 
 export interface MutationValidate {
     barcode: string
+    source_rack_id?: string
 }
 
 export interface MutationValidateResponse extends BaseResponse {

@@ -70,7 +70,7 @@ export default function SeedDummyImport({ onSubmit, onDone }: SeedDummyImportPro
     <div className="space-y-4">
       <div className="rounded-md border border-dashed p-4 space-y-3">
         <p className="text-sm text-muted-foreground">
-          Unduh template, isi setiap baris dengan kode CMT, SKU model, kode warna, kode ukuran, kode rak, tipe (D/P), nomor urut, dan jumlah (qty). Semua baris akan diproses sekaligus &mdash; jika ada baris yang salah, tidak ada yang akan disimpan.
+          Unduh template, isi setiap baris dengan kode CMT, SKU model, kode warna, kode ukuran, kode rak, tipe (D/P), nomor urut, jumlah (qty), dan seri (opsional, kosongkan untuk seri otomatis). Semua baris akan diproses sekaligus &mdash; jika ada baris yang salah, tidak ada yang akan disimpan.
         </p>
         <Button type="button" variant="outline" className="flex items-center gap-2" onClick={handleDownloadTemplate} disabled={downloading}>
           <Download className="h-4 w-4" /> {downloading ? "Mengunduh..." : "Unduh Template Excel"}

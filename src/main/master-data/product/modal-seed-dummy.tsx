@@ -25,7 +25,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import DynamicInput from "@/components/custom/dynamic-input";
 import Services from "@/services";
 import { toast } from "sonner";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import SeedDummyImport from "./seed-dummy-import";
 
@@ -36,8 +35,9 @@ const schema = z.object({
   size_id: z.string().nonempty("Ukuran dibutuhkan."),
   rack_id: z.string().nonempty("Rak dibutuhkan."),
   type: z.enum(["D", "P"], { required_error: "Tipe dibutuhkan." }),
+  series: z.string().max(50, "Seri maksimal 50 karakter.").refine((v) => !v.includes("|"), "Seri tidak boleh mengandung karakter |."),
   number: z.coerce.number().min(1, "Nomor urut minimal 1."),
-  qty: z.coerce.number().min(1, "Jumlah minimal 1.").max(100, "Maksimal 100."),
+  qty: z.coerce.number().min(1, "Jumlah minimal 1."),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -58,6 +58,7 @@ export default function ModalSeedDummy({ onSubmit }: ModalSeedDummyProps) {
       color_id: "",
       size_id: "",
       rack_id: "",
+      series: "",
       type: "P",
       number: 1,
       qty: 1,
@@ -67,7 +68,7 @@ export default function ModalSeedDummy({ onSubmit }: ModalSeedDummyProps) {
   const submitForm = async (values: FormValues) => {
     setLoading(true);
     try {
-      const res = await Services.MasterProduct.seedDummy(values);
+      const res = await Services.MasterProduct.seedDummy({ ...values, series: values.series?.trim() || undefined });
       const json = await res?.json();
       if (res?.ok) {
         toast.success(json.message || "Berhasil menginput stok lama!", { richColors: true });
@@ -97,7 +98,8 @@ export default function ModalSeedDummy({ onSubmit }: ModalSeedDummyProps) {
             color_id: "",
             size_id: "",
             rack_id: "",
-            type: "P",
+            series: "",
+      type: "P",
             number: 1,
             qty: 1,
           });
@@ -127,7 +129,7 @@ export default function ModalSeedDummy({ onSubmit }: ModalSeedDummyProps) {
           <TabsContent value="manual" className="flex flex-col flex-1 h-0">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(submitForm)} className="flex flex-col flex-1 h-0">
-            <ScrollArea className="flex-1 overflow-y-auto px-6 py-4">
+            <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4">
               <div className="space-y-4">
                 <FormField
                   control={form.control}
@@ -244,6 +246,27 @@ export default function ModalSeedDummy({ onSubmit }: ModalSeedDummyProps) {
                   )}
                 />
 
+                <FormField
+                  control={form.control}
+                  name="series"
+                  render={({ field, fieldState }) => (
+                    <FormItem>
+                      <FormLabel>Seri (Opsional)</FormLabel>
+                      <FormControl>
+                        <DynamicInput
+                          aria-invalid={fieldState.invalid}
+                          field={field as any}
+                          meta={{
+                            type: "text",
+                            placeholder: "Kosongkan untuk seri otomatis",
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
                 <div className="grid grid-cols-3 gap-4">
                   <FormField
                     control={form.control}
@@ -313,7 +336,7 @@ export default function ModalSeedDummy({ onSubmit }: ModalSeedDummyProps) {
                   />
                 </div>
               </div>
-            </ScrollArea>
+            </div>
             <DialogFooter className="sm:justify-end px-6 py-4 bg-muted/30 border-t">
               <DialogClose asChild>
                 <Button type="button" variant="outline">

@@ -18,6 +18,16 @@ export const columns: ColumnDef<SmallInventory>[] = [
     enableSorting: true,
   },
   {
+    accessorKey: "size.name",
+    header: "Ukuran",
+    enableSorting: true,
+  },
+  {
+    accessorKey: "color.name",
+    header: "Warna",
+    enableSorting: true,
+  },
+  {
     accessorKey: "total",
     header: "Jumlah Produk",
     enableSorting: true,

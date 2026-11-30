@@ -14,6 +14,12 @@ export interface SmallInventory extends MasterData {
     warehouse: {
         name: string
     }
+    size?: {
+        name: string
+    }
+    color?: {
+        name: string
+    }
     products: Products[]
 }
 
